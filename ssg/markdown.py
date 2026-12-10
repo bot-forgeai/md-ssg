@@ -8,6 +8,7 @@ from .highlight import highlight as _highlight_code
 _INLINE_CODE = re.compile(r"`([^`]+)`")
 _BOLD = re.compile(r"\*\*([^*]+)\*\*")
 _ITALIC = re.compile(r"\*([^*]+)\*")
+_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 _LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 _TABLE_SEPARATOR_CELL = re.compile(r"^:?-+:?$")
 _LIST_ITEM = re.compile(r"^(\s*)[-*]\s+(.*)$")
@@ -72,11 +73,18 @@ def _render_list(items):
     return html_str
 
 
+def _image_tag(m):
+    alt = m.group(1).replace('"', "&quot;")
+    src = m.group(2).replace('"', "%22")
+    return f'<img src="{src}" alt="{alt}">'
+
+
 def _render_inline(text):
     text = html.escape(text, quote=False)
     text = _INLINE_CODE.sub(lambda m: f"<code>{m.group(1)}</code>", text)
     text = _BOLD.sub(lambda m: f"<strong>{m.group(1)}</strong>", text)
     text = _ITALIC.sub(lambda m: f"<em>{m.group(1)}</em>", text)
+    text = _IMAGE.sub(_image_tag, text)
     text = _LINK.sub(lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>', text)
     return text
 
