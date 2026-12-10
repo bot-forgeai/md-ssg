@@ -153,9 +153,10 @@ site content:
 4. One-time repo setting: Settings -> Pages -> Build and deployment ->
    Source -> "GitHub Actions".
 
-The workflow installs `md-ssg` from PyPI (`pip install md-ssg`) — swap
-that step for an editable install from your own fork if you're not
-using a published release.
+The workflow installs `md-ssg` from this git repo
+(`pip install git+https://github.com/bot-forgeai/md-ssg@main`). Don't use
+`pip install md-ssg`: that name on PyPI is an unrelated package. Point the
+URL at your own fork or a tag to pin a version.
 
 ## Development
 

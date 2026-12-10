@@ -33,7 +33,7 @@ jobs:
           python-version: "3.x"
 
       - name: Install md-ssg
-        run: pip install md-ssg
+        run: pip install git+https://github.com/bot-forgeai/md-ssg@main
 
       - name: Build site
         run: |
