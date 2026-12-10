@@ -1026,3 +1026,20 @@ def test_markdown_fenced_code_unknown_language_falls_back_to_plain():
 def test_markdown_fenced_code_no_language_unchanged():
     html = render_markdown("```\nplain text\n```")
     assert "<pre><code>plain text</code></pre>" in html
+
+
+def test_image_renders_as_img_tag_not_link():
+    from ssg.markdown import render
+
+    out = render("See ![a diagram](img/pi.png) here.")
+    assert '<img src="img/pi.png" alt="a diagram">' in out
+    assert "<a " not in out
+    assert "!" not in out.replace("<img", "")
+
+
+def test_image_inside_link_and_empty_alt():
+    from ssg.markdown import render
+
+    out = render("![](x.png) and [text](http://e.com)")
+    assert '<img src="x.png" alt="">' in out
+    assert '<a href="http://e.com">text</a>' in out
