@@ -1043,3 +1043,42 @@ def test_image_inside_link_and_empty_alt():
     out = render("![](x.png) and [text](http://e.com)")
     assert '<img src="x.png" alt="">' in out
     assert '<a href="http://e.com">text</a>' in out
+
+
+def _build_with_tags(tmp_path, static_dir=None):
+    content_dir = tmp_path / "content"
+    content_dir.mkdir()
+    (content_dir / "a.md").write_text("---\ntitle: A\ntags: x\n---\nbody")
+    output_dir = tmp_path / "_build"
+    build_site(str(content_dir), str(tmp_path / "templates"), str(output_dir), static_dir, "S")
+    return output_dir
+
+
+def test_default_templates_have_theme_toggle(tmp_path):
+    out = _build_with_tags(tmp_path)
+    for name in ["a.html", "index.html", "404.html", "tags/x.html", "tags/index.html"]:
+        html = (out / name).read_text()
+        assert html.count('class="theme-toggle"') == 1, name
+        assert html.count("<script>") == 1, name
+        assert 'localStorage.getItem("theme")' in html, name
+        assert "<header>" in html and html.index("<header>") < html.index("theme-toggle"), name
+        assert "src=" not in html.split("</head>")[0], name  # inline only, no external script
+
+
+def test_default_css_has_dark_palette_and_system_preference(tmp_path):
+    css = (_build_with_tags(tmp_path) / "static" / "style.css").read_text()
+    assert "@media (prefers-color-scheme: dark)" in css
+    assert ':root:not([data-theme="light"])' in css
+    assert ':root[data-theme="dark"]' in css
+    assert "var(--bg)" in css and "var(--fg)" in css
+    # toggle is hidden unless JS ran, so no-JS pages show no dead button
+    assert ".theme-toggle {\n  display: none;" in css
+    assert ".js .theme-toggle" in css
+
+
+def test_site_static_style_css_replaces_default_theme(tmp_path):
+    static_dir = tmp_path / "static"
+    static_dir.mkdir()
+    (static_dir / "style.css").write_text("body { color: red; }")
+    out = _build_with_tags(tmp_path, str(static_dir))
+    assert (out / "static" / "style.css").read_text() == "body { color: red; }"

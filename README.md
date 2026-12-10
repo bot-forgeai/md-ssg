@@ -28,9 +28,13 @@ A site directory holds `content/` (markdown files, front matter like
 (`page.html` and `index.html`; falls back to a built-in default when
 missing), and an optional `static/` copied as-is into the build
 output — if a site's own `static/` has no `style.css`, a small
-built-in default (system fonts, code-block styling, no color scheme)
+built-in default (system fonts, code-block styling, light and dark palettes)
 is written to `static/style.css` so the default templates aren't
-unstyled; a site's own `static/style.css` always takes precedence.
+unstyled; a site's own `static/style.css` always takes precedence. The default
+templates carry a dark/light toggle button (inline script, choice kept
+in `localStorage`); the default palette follows `prefers-color-scheme`,
+and without JavaScript the button is hidden and the system preference
+still applies.
 `build` writes one HTML file per content page plus an
 `index.html` listing every page sorted newest-first by `date`.
 `serve` builds and then serves the output directory over a local

@@ -10,11 +10,31 @@ from .render import apply_template
 from .sitemap import render_sitemap
 from .tags import group_by_tag, parse_tags, slugify_tag
 
-DEFAULT_TEMPLATE = """<!DOCTYPE html>
+THEME_SCRIPT = """<script>
+(function () {
+  var root = document.documentElement;
+  root.classList.add("js");
+  try {
+    var saved = localStorage.getItem("theme");
+    if (saved === "dark" || saved === "light") root.setAttribute("data-theme", saved);
+  } catch (e) {}
+  window.ssgToggleTheme = function () {
+    var dark = root.getAttribute("data-theme") === "dark" ||
+      (!root.getAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("theme", next); } catch (e) {}
+  };
+})();
+</script>"""
+
+THEME_TOGGLE = '<button type="button" class="theme-toggle" onclick="ssgToggleTheme()" aria-label="Toggle dark mode">Dark / light</button>'
+
+DEFAULT_TEMPLATE = ("""<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>{{ title }}</title><link rel="stylesheet" href="static/style.css"></head>
+<head><meta charset="utf-8"><title>{{ title }}</title><link rel="stylesheet" href="static/style.css">""" + THEME_SCRIPT + """</head>
 <body>
-<nav><a href="index.html">&larr; home</a></nav>
+<header><nav><a href="index.html">&larr; home</a></nav>""" + THEME_TOGGLE + """</header>
 <main><article>
 <h1>{{ title }}</h1>
 <div class="meta">{{ date }} {{ tags }}</div>
@@ -22,98 +42,149 @@ DEFAULT_TEMPLATE = """<!DOCTYPE html>
 </article></main>
 </body>
 </html>
-"""
+""")
 
-DEFAULT_INDEX_TEMPLATE = """<!DOCTYPE html>
+DEFAULT_INDEX_TEMPLATE = ("""<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>{{ title }}</title><link rel="stylesheet" href="static/style.css"></head>
+<head><meta charset="utf-8"><title>{{ title }}</title><link rel="stylesheet" href="static/style.css">""" + THEME_SCRIPT + """</head>
 <body>
+<header><nav></nav>""" + THEME_TOGGLE + """</header>
 <main>
 <h1>{{ title }}</h1>
 {{ content }}
 </main>
 </body>
 </html>
-"""
+""")
 
-DEFAULT_TAG_TEMPLATE = """<!DOCTYPE html>
+DEFAULT_TAG_TEMPLATE = ("""<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>{{ title }}</title><link rel="stylesheet" href="../static/style.css"></head>
+<head><meta charset="utf-8"><title>{{ title }}</title><link rel="stylesheet" href="../static/style.css">""" + THEME_SCRIPT + """</head>
 <body>
-<nav><a href="../index.html">&larr; home</a></nav>
+<header><nav><a href="../index.html">&larr; home</a></nav>""" + THEME_TOGGLE + """</header>
 <main>
 <h1>{{ title }}</h1>
 {{ content }}
 </main>
 </body>
 </html>
-"""
+""")
 
-DEFAULT_TAG_INDEX_TEMPLATE = """<!DOCTYPE html>
+DEFAULT_TAG_INDEX_TEMPLATE = ("""<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>{{ title }}</title><link rel="stylesheet" href="../static/style.css"></head>
+<head><meta charset="utf-8"><title>{{ title }}</title><link rel="stylesheet" href="../static/style.css">""" + THEME_SCRIPT + """</head>
 <body>
-<nav><a href="../index.html">&larr; home</a></nav>
+<header><nav><a href="../index.html">&larr; home</a></nav>""" + THEME_TOGGLE + """</header>
 <main>
 <h1>{{ title }}</h1>
 {{ content }}
 </main>
 </body>
 </html>
-"""
+""")
 
-DEFAULT_404_TEMPLATE = """<!DOCTYPE html>
+DEFAULT_404_TEMPLATE = ("""<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>{{ title }}</title><link rel="stylesheet" href="static/style.css"></head>
+<head><meta charset="utf-8"><title>{{ title }}</title><link rel="stylesheet" href="static/style.css">""" + THEME_SCRIPT + """</head>
 <body>
-<nav><a href="index.html">&larr; home</a></nav>
+<header><nav><a href="index.html">&larr; home</a></nav>""" + THEME_TOGGLE + """</header>
 <main>
 <h1>Page not found</h1>
 <p>Sorry, that page doesn't exist.</p>
 </main>
 </body>
 </html>
-"""
+""")
 
 DEFAULT_STYLE_CSS = """\
+:root {
+  --fg: #222;
+  --bg: #fff;
+  --nav: #555;
+  --meta: #666;
+  --link: #1a5fb4;
+  --visited: #613583;
+  --code-bg: #f0f0f0;
+  --tok-keyword: #8250df;
+  --tok-string: #0a7d33;
+  --tok-comment: #6e7781;
+  --tok-number: #b35900;
+  --tok-variable: #0550ae;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fg: #e6e6e6;
+    --bg: #16181d;
+    --nav: #b0b0b0;
+    --meta: #a0a0a0;
+    --link: #8ab4f8;
+    --visited: #c4a7e7;
+    --code-bg: #262a33;
+    --tok-keyword: #c8a6ff;
+    --tok-string: #7ee787;
+    --tok-comment: #9aa4b0;
+    --tok-number: #ffa657;
+    --tok-variable: #79c0ff;
+  }
+}
+:root[data-theme="dark"] {
+  --fg: #e6e6e6;
+  --bg: #16181d;
+  --nav: #b0b0b0;
+  --meta: #a0a0a0;
+  --link: #8ab4f8;
+  --visited: #c4a7e7;
+  --code-bg: #262a33;
+  --tok-keyword: #c8a6ff;
+  --tok-string: #7ee787;
+  --tok-comment: #9aa4b0;
+  --tok-number: #ffa657;
+  --tok-variable: #79c0ff;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
 body {
   font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
   max-width: 42em;
   margin: 2em auto;
   padding: 0 1em;
   line-height: 1.6;
-  color: #222;
+  color: var(--fg);
+  background: var(--bg);
 }
 nav {
   margin-bottom: 1.5em;
 }
 nav a {
   text-decoration: none;
-  color: #555;
+  color: var(--nav);
 }
 h1, h2, h3 {
   line-height: 1.25;
   margin-top: 1.5em;
 }
 .meta {
-  color: #777;
+  color: var(--meta);
   font-size: 0.9em;
   margin-bottom: 1.5em;
 }
 a {
-  color: #1a5fb4;
+  color: var(--link);
 }
 a:visited {
-  color: #613583;
+  color: var(--visited);
 }
 code {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  background: #f0f0f0;
+  background: var(--code-bg);
   padding: 0.15em 0.35em;
   border-radius: 3px;
 }
 pre {
-  background: #f0f0f0;
+  background: var(--code-bg);
   padding: 1em;
   border-radius: 5px;
   overflow-x: auto;
@@ -123,21 +194,44 @@ pre code {
   padding: 0;
 }
 .tok-keyword {
-  color: #8250df;
+  color: var(--tok-keyword);
   font-weight: 600;
 }
 .tok-string {
-  color: #0a7d33;
+  color: var(--tok-string);
 }
 .tok-comment {
-  color: #6e7781;
+  color: var(--tok-comment);
   font-style: italic;
 }
 .tok-number {
-  color: #b35900;
+  color: var(--tok-number);
 }
 .tok-variable {
-  color: #0550ae;
+  color: var(--tok-variable);
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5em;
+}
+header nav {
+  margin-bottom: 0;
+}
+.theme-toggle {
+  display: none;
+  font: inherit;
+  font-size: 0.85em;
+  color: var(--nav);
+  background: none;
+  border: 1px solid var(--meta);
+  border-radius: 4px;
+  padding: 0.2em 0.6em;
+  cursor: pointer;
+}
+.js .theme-toggle {
+  display: inline-block;
 }
 """
 
