@@ -11,7 +11,8 @@ _ITALIC = re.compile(r"\*([^*]+)\*")
 _IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 _LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 _TABLE_SEPARATOR_CELL = re.compile(r"^:?-+:?$")
-_LIST_ITEM = re.compile(r"^(\s*)[-*]\s+(.*)$")
+_LIST_ITEM = re.compile(r"^(\s*)(?:([-*])|\d+[.)])\s+(.*)$")
+_RULE = re.compile(r"^(?:-{3,}|\*{3,}|_{3,})$")
 _QUOTE_LINE = re.compile(r"^>\s?(.*)$")
 
 
@@ -47,27 +48,35 @@ def _is_table_separator(line):
 
 
 def _render_list(items):
-    """Render a flat (indent, text) item list into a nested <ul> tree.
+    """Render a flat (indent, tag, text) item list into a nested <ul>/<ol> tree.
 
     A dedent walks back up one recursion level at a time, comparing
     against each level's own base indent, so a jump across multiple
     levels at once (malformed/inconsistent indentation) still resolves
-    correctly instead of crashing or losing items.
+    correctly instead of crashing or losing items. A change of tag at
+    the same indent closes the list and starts a new one; ordered
+    lists always count from 1.
     """
 
     def render_level(idx, base_indent):
-        out = ["<ul>"]
+        lists = []
         while idx < len(items) and items[idx][0] >= base_indent:
-            indent, text = items[idx]
-            li = f"<li>{_render_inline(text)}"
-            idx += 1
-            if idx < len(items) and items[idx][0] > indent:
-                nested_html, idx = render_level(idx, items[idx][0])
-                li += nested_html
-            li += "</li>"
-            out.append(li)
-        out.append("</ul>")
-        return "\n".join(out), idx
+            tag = items[idx][1]
+            out = [f"<{tag}>"]
+            while idx < len(items) and items[idx][0] >= base_indent:
+                indent, item_tag, text = items[idx]
+                if indent == base_indent and item_tag != tag:
+                    break
+                li = f"<li>{_render_inline(text)}"
+                idx += 1
+                if idx < len(items) and items[idx][0] > indent:
+                    nested_html, idx = render_level(idx, items[idx][0])
+                    li += nested_html
+                li += "</li>"
+                out.append(li)
+            out.append(f"</{tag}>")
+            lists.append("\n".join(out))
+        return "\n".join(lists), idx
 
     html_str, _ = render_level(0, items[0][0])
     return html_str
@@ -151,6 +160,13 @@ def render(source):
             i += 1
             continue
 
+        if _RULE.match(stripped) and not paragraph:
+            flush_list()
+            flush_quote()
+            out.append("<hr>")
+            i += 1
+            continue
+
         if (
             "|" in stripped
             and i + 1 < len(lines)
@@ -201,7 +217,8 @@ def render(source):
             flush_quote()
             if list_items is None:
                 list_items = []
-            list_items.append((len(list_match.group(1)), list_match.group(2)))
+            tag = "ul" if list_match.group(2) else "ol"
+            list_items.append((len(list_match.group(1)), tag, list_match.group(3)))
             i += 1
             continue
 

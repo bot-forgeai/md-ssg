@@ -1082,3 +1082,27 @@ def test_site_static_style_css_replaces_default_theme(tmp_path):
     (static_dir / "style.css").write_text("body { color: red; }")
     out = _build_with_tags(tmp_path, str(static_dir))
     assert (out / "static" / "style.css").read_text() == "body { color: red; }"
+
+
+def test_ordered_list_flat_and_nested():
+    out = render_markdown("1. a\n2) b\n   - x\n   - y\n3. c")
+    assert out == (
+        "<ol>\n<li>a</li>\n<li>b<ul>\n<li>x</li>\n<li>y</li>\n</ul></li>\n"
+        "<li>c</li>\n</ol>"
+    )
+
+
+def test_list_kind_change_starts_new_list():
+    out = render_markdown("- a\n1. b")
+    assert out == "<ul>\n<li>a</li>\n</ul>\n<ol>\n<li>b</li>\n</ol>"
+
+
+def test_horizontal_rule_between_paragraphs():
+    out = render_markdown("one\n\n---\n\ntwo\n\n***\n\n___")
+    assert out == "<p>one</p>\n<hr>\n<p>two</p>\n<hr>\n<hr>"
+
+
+def test_rule_under_paragraph_stays_text_and_code_untouched():
+    assert render_markdown("para\n---") == "<p>para ---</p>"
+    out = render_markdown("```\n---\n1. x\n```")
+    assert "<hr>" not in out and "<ol>" not in out

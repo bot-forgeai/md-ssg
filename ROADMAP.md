@@ -34,6 +34,7 @@ _No open candidates right now — add new ones freely._
 | 6 | Pagination for the index and tag-index pages | #16 |
 | 7 | Custom 404 page support | #18 |
 | 8 | GitHub Pages deploy helper | #20 |
+| 9 | Ordered lists and horizontal rules | #28 |
 
 ## Notes
 
